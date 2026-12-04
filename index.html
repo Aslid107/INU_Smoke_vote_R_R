@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Post_Itmage</title>
+
+  <!-- PWA & iOS Web App Meta Tags -->
+  <meta name="application-name" content="Post_Itmage" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Post_Itmage" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#E5E7EB" />
+
+  <!-- Dynamic Favicon, Apple Touch Icon & Manifest (injected programmatically on load) -->
+  <link id="dynamicFavicon" rel="icon" type="image/png" href="" />
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="dynamicManifest" rel="manifest" href="" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard Typography -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            ink: '#18181B',
+            muted: '#71717A',
+            surface: '#FAFAFA',
+            hairline: '#EAEAEA',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #FFFFFF;
+      color: #18181B;
+      font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', '-apple-system', 'BlinkMacSystemFont', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E4E4E7;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D4D4D8;
+    }
+
+    /* Minimalist post-it folded corner detail */
+    .postit-card {
+      position: relative;
+      transition: background-color 0.2s ease;
+    }
+    .postit-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 26px;
+      height: 26px;
+      background: linear-gradient(135deg, rgba(24, 24, 27, 0.06) 50%, rgba(255, 255, 255, 0.9) 50%);
+      border-top-left-radius: 5px;
+      pointer-events: none;
+    }
+
+    /* Gallery tile hover zoom */
+    .photo-tile img {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .photo-tile:hover img {
+      transform: scale(1.03);
+    }
+
+    /* Bright frosted modal backdrop */
+    .frosted-overlay {
+      background-color: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    @keyframes fadeInScale {
+      from {
+        opacity: 0;
+        transform: scale(0.985) translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .animate-modal {
+      animation: fadeInScale 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* iOS Squircle approximation */
+    .ios-squircle {
+      border-radius: 22.5%;
+    }
+
+    /* Hide scrollbar for horizontal month pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-ink selection:bg-zinc-200 selection:text-ink">
+
+  <!-- ===================================================================== -->
+  <!-- STICKY TOP HEADER                                                     -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+
+      <!-- Left: Flat Solid Gray + Black Line Brand Mark + Wordmark -->
+      <button id="brandBtn" type="button" class="flex items-center gap-2.5 text-ink hover:opacity-75 transition-opacity shrink-0">
+        <span class="w-7 h-7 rounded-[22%] bg-[#E5E7EB] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-[#111111]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+            <path d="M15 20v-5h5" />
+          </svg>
+        </span>
+        <span class="text-base sm:text-lg font-semibold tracking-tight">Post_Itmage</span>
+      </button>
+
+      <!-- Right: Storage Pill + Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Live Compact Storage Pill (Desktop) -->
+        <button id="headerStorageBtn" type="button" title="저장 용량 및 Drive 설정" class="hidden lg:flex flex-col justify-center gap-1 px-3 py-1.5 rounded-lg bg-surface hover:bg-zinc-100 border border-hairline transition-colors text-left min-w-[180px]">
+          <div class="flex items-center justify-between gap-2 text-[11px] leading-none">
+            <span id="headerStorageLabel" class="font-medium text-ink truncate">0.0 / 5.0 MB</span>
+            <span id="headerPhotoCount" class="text-muted shrink-0">0장</span>
+          </div>
+          <div class="w-full h-1 bg-zinc-200 rounded-full overflow-hidden">
+            <div id="headerStorageFill" class="h-full bg-ink rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </button>
+
+        <!-- App Icon Button -->
+        <button id="openIconKitBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-hairline bg-white hover:bg-surface text-xs font-medium text-ink transition-colors">
+          <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+            <line x1="12" y1="18" x2="12.01" y2="18" />
+          </svg>
+          <span class="hidden sm:inline">앱 아이콘</span>
+        </button>
+
+        <!-- Drive Sync Button -->
+        <button id="openDriveBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-hairline bg-white hover:bg-surface text-xs font-medium text-ink transition-colors">
+          <span id="driveHeaderDot" class="w-1.5 h-1.5 rounded-full bg-zinc-300"></span>
+          <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+          <span class="hidden sm:inline">Drive 연동</span>
+        </button>
+
+        <!-- Upload Photo Button -->
+        <button id="openUploadBtn" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg bg-ink hover:bg-zinc-800 text-white text-xs font-medium transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>사진 올리기</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile/Tablet Compact Storage Strip -->
+    <div class="lg:hidden border-t border-hairline bg-white">
+      <button id="headerStorageBtnMobile" type="button" class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-left">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="mobileStorageLabel" class="text-[11px] font-medium text-ink truncate">0.0 / 5.0 MB</span>
+          <span id="mobilePhotoCount" class="text-[11px] text-muted shrink-0">0장</span>
+        </div>
+        <div class="w-24 sm:w-32 h-1 bg-zinc-200 rounded-full overflow-hidden shrink-0">
+          <div id="mobileStorageFill" class="h-full bg-ink rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- SUB-TOOLBAR: VIEW TOGGLE & DYNAMIC MONTH PILLS                        -->
+  <!-- ===================================================================== -->
+  <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <!-- View Mode Toggle -->
+    <div class="inline-flex items-center self-start p-0.5 rounded-lg bg-surface border border-hairline text-xs font-medium shrink-0">
+      <button id="viewByDateBtn" type="button" class="px-3 py-1.5 rounded-md transition-all bg-white text-ink shadow-sm">
+        날짜별 보기
+      </button>
+      <button id="viewAllBtn" type="button" class="px-3 py-1.5 rounded-md transition-all text-muted hover:text-ink">
+        전체 보기
+      </button>
+    </div>
+
+    <!-- Month Filter Pills -->
+    <div id="monthPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist" aria-label="월별 필터"></div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN GALLERY CONTAINER                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-24 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-surface border border-hairline flex items-center justify-center mb-4 text-muted">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        </svg>
+      </div>
+      <p class="text-sm font-medium text-ink mb-1">등록된 사진이 없습니다</p>
+      <p class="text-xs text-muted mb-5">사진을 올리고 포스트잇에 오늘의 기록을 남겨보세요.</p>
+      <button id="emptyUploadBtn" type="button" class="px-4 py-2 rounded-lg bg-ink hover:bg-zinc-800 text-white text-xs font-medium transition-colors">
+        사진 올리기
+      </button>
+    </div>
+
+    <!-- Gallery Content -->
+    <div id="galleryContainer" class="space-y-10"></div>
+  </main>
+
+  <!-- Minimal Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastMessage" class="px-4 py-2 rounded-full bg-ink text-white text-xs font-medium shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. 1:1 SYMMETRIC VIEWER MODAL ("사진 한칸, 포스트잇 한칸", NO SAVE BTN) -->
+  <!-- ===================================================================== -->
+  <div id="detailModal" class="fixed inset-0 z-40 hidden items-center justify-center frosted-overlay p-4 sm:p-8" role="dialog" aria-modal="true">
+    <!-- Close Button -->
+    <button id="closeDetailBtn" type="button" aria-label="닫기" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-10 h-10 rounded-full bg-white border border-hairline hover:border-zinc-300 flex items-center justify-center text-muted hover:text-ink transition-colors">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+
+    <!-- Exact 50% / 50% Square-Proportioned Card -->
+    <div class="animate-modal w-full max-w-[960px] max-h-[90vh] overflow-y-auto md:overflow-visible grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+
+      <!-- LEFT CELL: 사진 한칸 -->
+      <div class="flex flex-col bg-surface border border-hairline rounded-2xl overflow-hidden aspect-square relative group">
+        <div class="flex-1 w-full h-full overflow-hidden flex items-center justify-center bg-surface relative">
+          <img id="detailImage" src="" alt="확대 사진" class="w-full h-full object-cover transition-all duration-300" />
+
+          <!-- Fit Toggle (채우기 / 원본 비율) -->
+          <button id="toggleFitBtn" type="button" class="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-white/90 backdrop-blur-sm border border-hairline text-[11px] font-medium text-ink hover:bg-white opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+            <span id="toggleFitLabel">원본 비율</span>
+          </button>
+
+          <!-- Subtle Floating Prev / Next Arrows on Hover -->
+          <button id="prevPhotoBtn" type="button" aria-label="이전 사진" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm border border-hairline flex items-center justify-center text-muted hover:text-ink opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <button id="nextPhotoBtn" type="button" aria-label="다음 사진" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm border border-hairline flex items-center justify-center text-muted hover:text-ink opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Bottom Bar: Editable Date + Inline Two-Step Delete -->
+        <div class="h-12 px-4 bg-white border-t border-hairline flex items-center justify-between gap-2 text-xs shrink-0">
+          <input id="detailDateInput" type="date" aria-label="사진 날짜" class="bg-transparent text-xs font-medium text-ink focus:outline-none cursor-pointer" />
+
+          <!-- Inline Delete Controls -->
+          <div class="flex items-center gap-1.5">
+            <button id="deleteInitBtn" type="button" class="text-muted hover:text-red-600 transition-colors font-medium px-2 py-1 rounded-md">
+              삭제
+            </button>
+            <div id="deleteConfirmGroup" class="hidden items-center gap-1">
+              <button id="deleteConfirmBtn" type="button" class="px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium transition-colors">
+                확인
+              </button>
+              <button id="deleteCancelBtn" type="button" class="px-2.5 py-1 rounded-md bg-surface hover:bg-zinc-200 text-ink text-[11px] font-medium transition-colors">
+                취소
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT CELL: 포스트잇 한칸 (NO SAVE BUTTON) -->
+      <div id="postitContainer" class="postit-card rounded-2xl border border-black/5 flex flex-col min-h-[340px] md:aspect-square overflow-hidden" style="background-color: #FEF9E7;">
+        <!-- Post-it Header: Date & 5 Pastel Dots -->
+        <div class="px-5 py-3.5 border-b border-black/5 flex items-center justify-between gap-2 shrink-0">
+          <span id="detailDateDisplay" class="text-xs font-semibold tracking-wide text-ink">2026.12.04</span>
+          <div id="detailColorSwatches" class="flex items-center gap-1.5" role="radiogroup" aria-label="포스트잇 색상"></div>
+        </div>
+
+        <!-- Borderless Full-Height Diary Textarea -->
+        <div class="flex-1 flex flex-col px-6 pt-5 pb-3">
+          <textarea
+            id="detailMemoInput"
+            placeholder="이 사진에 대한 기억을 포스트잇에 적어보세요..."
+            class="w-full flex-1 bg-transparent resize-none border-0 focus:outline-none text-sm text-ink placeholder:text-muted/70 leading-[1.85]"
+          ></textarea>
+        </div>
+
+        <!-- Post-it Footer: Character Count & Quiet Auto-Save Status -->
+        <div class="px-6 py-3 flex items-center justify-between text-[11px] text-muted pr-10 shrink-0">
+          <span id="detailCharCount">0자</span>
+          <span id="saveStatus" class="font-medium">자동 저장됨</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. PHOTO UPLOAD MODAL (Drag & Drop, Multi-Upload, Timezone-Safe)      -->
+  <!-- ===================================================================== -->
+  <div id="uploadModal" class="fixed inset-0 z-40 hidden items-center justify-center frosted-overlay p-4" role="dialog" aria-modal="true">
+    <div class="animate-modal w-full max-w-lg bg-white border border-hairline rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-semibold text-ink">사진 올리기</h2>
+        <button id="closeUploadBtn" type="button" aria-label="닫기" class="text-muted hover:text-ink transition-colors p-1">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <form id="uploadForm" class="p-6 space-y-5 overflow-y-auto">
+        <!-- Drop Zone -->
+        <div id="dropZone" class="relative border border-dashed border-zinc-300 hover:border-zinc-400 rounded-xl bg-surface transition-colors cursor-pointer overflow-hidden">
+          <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
+
+          <div id="dropPlaceholder" class="py-9 px-4 flex flex-col items-center justify-center text-center">
+            <svg class="w-6 h-6 text-muted mb-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <p class="text-xs font-medium text-ink mb-1">클릭하거나 사진을 여기로 드래그하세요</p>
+            <p id="uploadCompressionHint" class="text-[11px] text-muted">여러 장 동시 선택 가능 · 자동 JPEG 최적화</p>
+          </div>
+
+          <div id="uploadPreviewArea" class="hidden p-3 space-y-2.5">
+            <div id="uploadPreviewGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+            <div class="flex items-center justify-between pt-1 text-[11px] text-muted border-t border-hairline">
+              <span id="uploadCompressionSummary">0장 선택됨</span>
+              <button id="clearFilesBtn" type="button" class="font-medium text-ink hover:underline">다시 선택</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Local Storage Quota Notice -->
+        <div id="uploadQuotaWarning" class="hidden p-3 rounded-xl bg-surface border border-hairline text-[11px] text-ink leading-relaxed">
+          로컬 브라우저 저장 공간(5.0 MB)이 부족합니다. 상단의 <strong>Drive 연동</strong>을 설정하면 본인 구글 드라이브 용량만큼 저장할 수 있습니다.
+        </div>
+
+        <!-- Date & Post-it Color -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="uploadDate" class="block text-xs font-medium text-muted mb-1.5">날짜</label>
+            <input id="uploadDate" type="date" required class="w-full px-3 py-2 rounded-lg border border-hairline bg-white text-xs text-ink focus:outline-none focus:border-zinc-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-muted mb-1.5">포스트잇 색상</label>
+            <div id="uploadColorSwatches" class="h-[34px] flex items-center gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Optional Note -->
+        <div>
+          <label for="uploadMemo" class="block text-xs font-medium text-muted mb-1.5">포스트잇 메모 (선택)</label>
+          <textarea
+            id="uploadMemo"
+            rows="3"
+            placeholder="사진과 함께 남기고 싶은 기록을 적어보세요..."
+            class="w-full px-3.5 py-2.5 rounded-lg border border-hairline text-xs text-ink placeholder:text-muted/70 focus:outline-none focus:border-zinc-400 leading-relaxed resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Submit -->
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="cancelUploadBtn" type="button" class="px-4 py-2 rounded-lg border border-hairline text-xs font-medium text-muted hover:text-ink hover:bg-surface transition-colors">
+            취소
+          </button>
+          <button id="submitUploadBtn" type="submit" disabled class="px-5 py-2 rounded-lg bg-ink hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors">
+            올리기
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. GOOGLE DRIVE SYNC & STORAGE QUOTA MODAL                            -->
+  <!-- ===================================================================== -->
+  <div id="driveModal" class="fixed inset-0 z-40 hidden items-center justify-center frosted-overlay p-4" role="dialog" aria-modal="true">
+    <div class="animate-modal w-full max-w-xl bg-white border border-hairline rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-semibold text-ink">Google Drive 실시간 연동 및 저장 용량</h2>
+        <button id="closeDriveBtn" type="button" aria-label="닫기" class="text-muted hover:text-ink transition-colors p-1">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 space-y-5 overflow-y-auto">
+        <!-- Real-Time Storage Panel -->
+        <div class="p-4 rounded-xl bg-surface border border-hairline space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="driveModalDot" class="w-2 h-2 rounded-full bg-zinc-400"></span>
+              <span id="driveModalModeTitle" class="text-xs font-semibold text-ink">로컬 브라우저 저장소</span>
+            </div>
+            <span id="driveModalPercent" class="text-xs font-semibold text-ink">0%</span>
+          </div>
+
+          <div class="w-full h-1.5 bg-zinc-200 rounded-full overflow-hidden">
+            <div id="driveModalProgressFill" class="h-full bg-ink rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1 text-[11px]">
+            <div class="p-2.5 rounded-lg bg-white border border-hairline">
+              <p class="text-muted mb-0.5">전체 저장 공간</p>
+              <p id="driveTotalUsageText" class="font-semibold text-ink">0.0 / 5.0 MB</p>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-hairline">
+              <p class="text-muted mb-0.5">Post_Itmage 폴더 사용량</p>
+              <p id="driveAppUsageText" class="font-semibold text-ink">0장 · 0.0 MB</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- GAS Web App URL Input -->
+        <div class="space-y-2">
+          <label for="gasUrlInput" class="block text-xs font-medium text-muted">Google Apps Script 웹 앱 URL</label>
+          <input
+            id="gasUrlInput"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-hairline text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:border-zinc-400"
+          />
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="connectDriveBtn" type="button" class="px-4 py-2 rounded-lg bg-ink hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium transition-colors">
+              연결 테스트 및 적용
+            </button>
+            <button id="syncNowBtn" type="button" class="hidden px-3.5 py-2 rounded-lg border border-hairline hover:bg-surface text-xs font-medium text-ink transition-colors">
+              새로고침
+            </button>
+            <button id="disconnectDriveBtn" type="button" class="hidden px-3.5 py-2 rounded-lg border border-hairline hover:border-red-200 hover:text-red-600 text-xs font-medium text-muted transition-colors ml-auto">
+              연결 해제
+            </button>
+          </div>
+          <!-- Connection Diagnostic Banner -->
+          <div id="driveDiagnosticBox" class="hidden p-3.5 rounded-xl border text-[11.5px] leading-relaxed space-y-1.5"></div>
+        </div>
+
+        <!-- Collapsible Apps Script Code & Guide -->
+        <div class="border-t border-hairline pt-4">
+          <button id="toggleGuideBtn" type="button" class="w-full flex items-center justify-between text-xs font-medium text-ink hover:opacity-75 transition-opacity">
+            <span>Google Apps Script (Code.gs) 설치 코드 및 가이드</span>
+            <svg id="guideChevron" class="w-4 h-4 text-muted transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <div id="guideContent" class="hidden mt-3.5 space-y-3">
+            <ol class="text-[11px] text-muted space-y-1.5 list-decimal list-inside leading-relaxed">
+              <li>Google Drive에서 [새로 만들기 &gt; 더보기 &gt; Google Apps Script]를 열어 새 프로젝트를 생성합니다.</li>
+              <li>기본 코드를 지우고 아래 <code class="text-ink">Code.gs</code> 전체를 복사해 붙여넣은 뒤 저장하고, 상단 실행 함수에서 <code class="text-ink">testConnection</code>을 한 번 실행해 권한을 승인합니다.</li>
+              <li>우측 상단 [배포 &gt; 새 배포 &gt; 유형: 웹 앱]에서 <strong>실행 주체: 나</strong>, <strong>액세스 권한: 모든 사용자</strong>로 설정해 배포합니다.</li>
+              <li>생성된 웹 앱 URL(<code class="text-ink">/exec</code>)을 위 입력칸에 붙여넣고 <strong>연결 테스트 및 적용</strong>을 누릅니다.</li>
+            </ol>
+
+            <div class="relative">
+              <pre id="gasCodeSnippet" class="p-3.5 rounded-xl bg-surface border border-hairline text-[10.5px] text-ink overflow-x-auto leading-relaxed max-h-56 font-mono"></pre>
+              <button id="copyGasCodeBtn" type="button" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md bg-white border border-hairline text-[11px] font-medium text-ink hover:bg-surface">
+                복사
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. SIMPLIFIED SOLID GRAY + BLACK LINE APP ICON MODAL (NO SAVE BUTTON) -->
+  <!-- ===================================================================== -->
+  <div id="iconKitModal" class="fixed inset-0 z-40 hidden items-center justify-center frosted-overlay p-4" role="dialog" aria-modal="true">
+    <div class="animate-modal w-full max-w-lg bg-white border border-hairline rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-semibold text-ink">앱 아이콘 및 바로가기 추가</h2>
+        <button id="closeIconKitBtn" type="button" aria-label="닫기" class="text-muted hover:text-ink transition-colors p-1">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 space-y-6 overflow-y-auto">
+        <!-- Flat Solid Gray + Black Line Previews -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 p-5 rounded-2xl bg-surface border border-hairline">
+          <!-- iOS -->
+          <div class="flex flex-col items-center text-center gap-2">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 ios-squircle overflow-hidden border border-black/5 bg-[#E5E7EB]">
+              <img id="previewIosImg" src="" alt="iOS 홈 화면 아이콘" class="w-full h-full object-cover" />
+            </div>
+            <div>
+              <p class="text-[11px] font-medium text-ink">Post_Itmage</p>
+              <p class="text-[10px] text-muted">iOS</p>
+            </div>
+          </div>
+
+          <!-- Android -->
+          <div class="flex flex-col items-center text-center gap-2">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-[22%] overflow-hidden border border-black/5 bg-[#E5E7EB]">
+              <img id="previewAndroidImg" src="" alt="Android 아이콘" class="w-full h-full object-cover" />
+            </div>
+            <div>
+              <p class="text-[11px] font-medium text-ink">Post_Itmage</p>
+              <p class="text-[10px] text-muted">Android</p>
+            </div>
+          </div>
+
+          <!-- PC -->
+          <div class="flex flex-col items-center justify-center text-center gap-2.5">
+            <div class="w-full max-w-[130px] px-2.5 py-2 rounded-lg bg-white border border-hairline flex items-center gap-2">
+              <img id="previewFaviconImg" src="" alt="PC 파비콘" class="w-4 h-4 rounded-[22%] shrink-0" />
+              <span class="text-[11px] font-medium text-ink truncate">Post_Itmage</span>
+            </div>
+            <div>
+              <p class="text-[11px] font-medium text-ink">브라우저 탭</p>
+              <p class="text-[10px] text-muted">PC</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Instructions (No Save/Download Buttons) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-ink">기기별 홈 화면 / 바탕화면 추가 방법</p>
+            <div id="installTabs" class="inline-flex items-center p-0.5 rounded-lg bg-surface border border-hairline text-[11px] font-medium">
+              <button type="button" data-tab="ios" class="px-2.5 py-1 rounded-md bg-white text-ink shadow-sm">iOS</button>
+              <button type="button" data-tab="android" class="px-2.5 py-1 rounded-md text-muted hover:text-ink">Android</button>
+              <button type="button" data-tab="pc" class="px-2.5 py-1 rounded-md text-muted hover:text-ink">PC</button>
+            </div>
+          </div>
+          <div id="installGuideBox" class="p-4 rounded-xl bg-surface border border-hairline text-[11.5px] text-muted leading-relaxed"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      // -----------------------------------------------------------------------
+      // 1. Constants, State & DOM References
+      // -----------------------------------------------------------------------
+      const STORAGE_ITEMS_KEY = 'post_itmage_items_v3';
+      const STORAGE_INIT_KEY = 'post_itmage_initialized_v3';
+      const STORAGE_GAS_URL_KEY = 'post_itmage_gas_url_v3';
+      const LOCAL_QUOTA_BYTES = 5 * 1024 * 1024; // 5.0 MB localStorage guide limit
+
+      const POSTIT_COLORS = [
+        { key: 'cream', name: '크림 옐로우', bg: '#FEF9E7', dot: '#F2CA52' },
+        { key: 'peach', name: '소프트 피치', bg: '#FDF2E9', dot: '#EE9B59' },
+        { key: 'mint', name: '민트 리프', bg: '#EAFAF1', dot: '#63C78A' },
+        { key: 'sky', name: '스카이 미스트', bg: '#EBF5FB', dot: '#68B2E3' },
+        { key: 'lavender', name: '라벤더 클라우드', bg: '#F4ECF7', dot: '#B684CC' }
+      ];
+
+      const INSTALL_GUIDES = {
+        ios: `
+          <ol class="space-y-1.5 list-decimal list-inside">
+            <li>iPhone 또는 iPad의 <strong>Safari</strong> 브라우저에서 이 페이지를 엽니다.</li>
+            <li>하단 중앙의 <strong>공유 버튼(네모 위 화살표)</strong>을 탭합니다.</li>
+            <li>메뉴를 아래로 내려 <strong>홈 화면에 추가</strong>를 선택합니다.</li>
+            <li>이름을 확인한 뒤 우측 상단 <strong>추가</strong>를 누르면 앱처럼 실행됩니다.</li>
+          </ol>
+        `,
+        android: `
+          <ol class="space-y-1.5 list-decimal list-inside">
+            <li><strong>Chrome</strong> 또는 <strong>Samsung Internet</strong>에서 이 페이지를 엽니다.</li>
+            <li>우측 상단 <strong>메뉴(⋮)</strong>를 탭합니다.</li>
+            <li><strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 선택합니다.</li>
+            <li>추가된 아이콘을 누르면 전체 화면 웹 앱으로 열립니다.</li>
+          </ol>
+        `,
+        pc: `
+          <ol class="space-y-1.5 list-decimal list-inside">
+            <li><strong>Chrome</strong> 또는 <strong>Edge</strong>에서 이 페이지를 엽니다.</li>
+            <li>주소창 오른쪽의 <strong>설치 아이콘</strong> 또는 <strong>메뉴(⋮) &gt; 저장 및 공유 &gt; 바로가기 만들기</strong>를 클릭합니다.</li>
+            <li><strong>창으로 열기</strong>를 체크하고 만들기를 누르면 독립된 데스크톱 앱처럼 사용할 수 있습니다.</li>
+          </ol>
+        `
+      };
+
+      const GAS_TEMPLATE = `/**
+ * Post_Itmage - Google Drive Real-Time Sync Backend (Code.gs)
+ * 1) 코드 붙여넣기 후 상단에서 testConnection 함수를 1회 실행하여 Drive 권한 승인
+ * 2) 배포 > 새 배포 > 유형: 웹 앱
+ * 3) 다음 사용자 인증 정보로 실행: 나
+ * 4) 액세스 권한이 있는 사용자: 모든 사용자
+ */
+const FOLDER_NAME = 'Post_Itmage';
+const META_FILENAME = 'metadata.json';
+
+function testConnection() {
+  const folder = getAppFolder_();
+  const items = getMetadata_(folder);
+  const summary = getStorageSummary_(folder, items);
+  Logger.log('Post_Itmage 연결 준비 완료: ' + JSON.stringify(summary));
+  return summary;
+}
+
+function getAppFolder_() {
+  const it = DriveApp.getFoldersByName(FOLDER_NAME);
+  while (it.hasNext()) {
+    const folder = it.next();
+    if (!folder.isTrashed()) return folder;
+  }
+  return DriveApp.createFolder(FOLDER_NAME);
+}
+
+function findActiveMetaFile_(folder) {
+  const it = folder.getFilesByName(META_FILENAME);
+  while (it.hasNext()) {
+    const file = it.next();
+    if (!file.isTrashed()) return file;
+  }
+  return null;
+}
+
+function getMetadata_(folder) {
+  const metaFile = findActiveMetaFile_(folder);
+  if (!metaFile) {
+    folder.createFile(META_FILENAME, '[]', MimeType.PLAIN_TEXT);
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(metaFile.getBlob().getDataAsString('UTF-8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function saveMetadata_(folder, items) {
+  const json = JSON.stringify(items);
+  const metaFile = findActiveMetaFile_(folder);
+  if (metaFile) {
+    metaFile.setContent(json);
+  } else {
+    folder.createFile(META_FILENAME, json, MimeType.PLAIN_TEXT);
+  }
+}
+
+function getStorageSummary_(folder, items) {
+  let appUsedBytes = 0;
+  try {
+    const files = folder.getFiles();
+    while (files.hasNext()) {
+      try {
+        const f = files.next();
+        if (!f.isTrashed()) appUsedBytes += f.getSize();
+      } catch (fileErr) {}
+    }
+  } catch (iterErr) {}
+
+  let usedBytes = 0;
+  let limitBytes = 15 * 1024 * 1024 * 1024;
+  try {
+    usedBytes = DriveApp.getStorageUsed();
+  } catch (usedErr) {}
+  try {
+    limitBytes = DriveApp.getStorageLimit();
+  } catch (limitErr) {}
+
+  return {
+    usedBytes: usedBytes,
+    limitBytes: limitBytes,
+    appUsedBytes: appUsedBytes,
+    photoCount: items.length
+  };
+}
+
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    const action = (e && e.parameter && e.parameter.action) || 'list';
+
+    if (action === 'getImage') {
+      const fileId = e.parameter.fileId;
+      if (!fileId) return jsonOut_({ ok: false, error: 'Missing fileId' });
+      const file = DriveApp.getFileById(fileId);
+      const blob = file.getBlob();
+      const b64 = Utilities.base64Encode(blob.getBytes());
+      const mime = blob.getContentType() || 'image/jpeg';
+      return jsonOut_({ ok: true, dataUrl: 'data:' + mime + ';base64,' + b64 });
+    }
+
+    lock.waitLock(15000);
+    const folder = getAppFolder_();
+    const items = getMetadata_(folder);
+    const storage = getStorageSummary_(folder, items);
+    return jsonOut_({ ok: true, items: items, storage: storage });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: String(err) });
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    let body = {};
+    try {
+      body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    } catch (parseErr) {
+      return jsonOut_({ ok: false, error: 'Invalid JSON request body' });
+    }
+
+    const action = body.action;
+    const folder = getAppFolder_();
+    let items = getMetadata_(folder);
+
+    if (action === 'upload') {
+      const base64Data = String(body.imageData || '').replace(/^data:image\\/[a-zA-Z0-9.+-]+;base64,/, '');
+      const bytes = Utilities.base64Decode(base64Data);
+      const filename = (body.date || 'photo') + '_' + Date.now() + '.jpg';
+      const blob = Utilities.newBlob(bytes, 'image/jpeg', filename);
+      const file = folder.createFile(blob);
+      try {
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (shareErr) {}
+
+      const fileId = file.getId();
+      const newItem = {
+        id: body.id || ('drv_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+        fileId: fileId,
+        imageUrl: 'https://lh3.googleusercontent.com/d/' + fileId + '=w1600',
+        date: body.date,
+        memo: body.memo || '',
+        color: body.color || '#FEF9E7',
+        createdAt: Date.now()
+      };
+      items.unshift(newItem);
+      saveMetadata_(folder, items);
+      return jsonOut_({ ok: true, item: newItem, items: items, storage: getStorageSummary_(folder, items) });
+    }
+
+    if (action === 'update') {
+      items = items.map(function (item) {
+        if (item.id === body.id) {
+          return {
+            id: item.id,
+            fileId: item.fileId,
+            imageUrl: item.imageUrl,
+            date: body.date !== undefined ? body.date : item.date,
+            memo: body.memo !== undefined ? body.memo : item.memo,
+            color: body.color !== undefined ? body.color : item.color,
+            createdAt: item.createdAt || Date.now()
+          };
+        }
+        return item;
+      });
+      saveMetadata_(folder, items);
+      return jsonOut_({ ok: true, items: items, storage: getStorageSummary_(folder, items) });
+    }
+
+    if (action === 'delete') {
+      const target = items.find(function (i) { return i.id === body.id; });
+      if (target && target.fileId) {
+        try {
+          DriveApp.getFileById(target.fileId).setTrashed(true);
+        } catch (trashErr) {}
+      }
+      items = items.filter(function (i) { return i.id !== body.id; });
+      saveMetadata_(folder, items);
+      return jsonOut_({ ok: true, items: items, storage: getStorageSummary_(folder, items) });
+    }
+
+    return jsonOut_({ ok: false, error: 'Unknown action' });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: String(err) });
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
+}`;
+
+      const state = {
+        items: [],
+        viewMode: 'date', // 'date' | 'all'
+        selectedMonth: 'all', // 'all' | 'YYYY-MM'
+        activeItemId: null,
+        detailFitContain: false,
+        uploadColor: POSTIT_COLORS[0].bg,
+        uploadFiles: [], // [{ dataUrl, sizeBytes, name }]
+        isUploading: false,
+        gasUrl: '',
+        driveStorage: null, // { usedBytes, limitBytes, appUsedBytes, photoCount }
+        imageCache: {}, // fileId -> dataUrl (fallback cache)
+        pollTimer: null,
+        saveTimer: null,
+        pendingSave: null, // { id, memo }
+        isSyncing: false,
+        toastTimer: null
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        dynamicFavicon: $('dynamicFavicon'),
+        dynamicAppleIcon: $('dynamicAppleIcon'),
+        dynamicManifest: $('dynamicManifest'),
+        brandBtn: $('brandBtn'),
+        headerStorageBtn: $('headerStorageBtn'),
+        headerStorageLabel: $('headerStorageLabel'),
+        headerPhotoCount: $('headerPhotoCount'),
+        headerStorageFill: $('headerStorageFill'),
+        headerStorageBtnMobile: $('headerStorageBtnMobile'),
+        mobileStorageLabel: $('mobileStorageLabel'),
+        mobilePhotoCount: $('mobilePhotoCount'),
+        mobileStorageFill: $('mobileStorageFill'),
+        openIconKitBtn: $('openIconKitBtn'),
+        openDriveBtn: $('openDriveBtn'),
+        driveHeaderDot: $('driveHeaderDot'),
+        openUploadBtn: $('openUploadBtn'),
+        viewByDateBtn: $('viewByDateBtn'),
+        viewAllBtn: $('viewAllBtn'),
+        monthPills: $('monthPills'),
+        emptyState: $('emptyState'),
+        emptyUploadBtn: $('emptyUploadBtn'),
+        galleryContainer: $('galleryContainer'),
+        toast: $('toast'),
+        toastMessage: $('toastMessage'),
+
+        // Detail Modal
+        detailModal: $('detailModal'),
+        closeDetailBtn: $('closeDetailBtn'),
+        detailImage: $('detailImage'),
+        toggleFitBtn: $('toggleFitBtn'),
+        toggleFitLabel: $('toggleFitLabel'),
+        prevPhotoBtn: $('prevPhotoBtn'),
+        nextPhotoBtn: $('nextPhotoBtn'),
+        detailDateInput: $('detailDateInput'),
+        deleteInitBtn: $('deleteInitBtn'),
+        deleteConfirmGroup: $('deleteConfirmGroup'),
+        deleteConfirmBtn: $('deleteConfirmBtn'),
+        deleteCancelBtn: $('deleteCancelBtn'),
+        postitContainer: $('postitContainer'),
+        detailDateDisplay: $('detailDateDisplay'),
+        detailColorSwatches: $('detailColorSwatches'),
+        detailMemoInput: $('detailMemoInput'),
+        detailCharCount: $('detailCharCount'),
+        saveStatus: $('saveStatus'),
+
+        // Upload Modal
+        uploadModal: $('uploadModal'),
+        closeUploadBtn: $('closeUploadBtn'),
+        uploadForm: $('uploadForm'),
+        dropZone: $('dropZone'),
+        fileInput: $('fileInput'),
+        dropPlaceholder: $('dropPlaceholder'),
+        uploadCompressionHint: $('uploadCompressionHint'),
+        uploadPreviewArea: $('uploadPreviewArea'),
+        uploadPreviewGrid: $('uploadPreviewGrid'),
+        uploadCompressionSummary: $('uploadCompressionSummary'),
+        clearFilesBtn: $('clearFilesBtn'),
+        uploadQuotaWarning: $('uploadQuotaWarning'),
+        uploadDate: $('uploadDate'),
+        uploadColorSwatches: $('uploadColorSwatches'),
+        uploadMemo: $('uploadMemo'),
+        cancelUploadBtn: $('cancelUploadBtn'),
+        submitUploadBtn: $('submitUploadBtn'),
+
+        // Drive Modal
+        driveModal: $('driveModal'),
+        closeDriveBtn: $('closeDriveBtn'),
+        driveModalDot: $('driveModalDot'),
+        driveModalModeTitle: $('driveModalModeTitle'),
+        driveModalPercent: $('driveModalPercent'),
+        driveModalProgressFill: $('driveModalProgressFill'),
+        driveTotalUsageText: $('driveTotalUsageText'),
+        driveAppUsageText: $('driveAppUsageText'),
+        gasUrlInput: $('gasUrlInput'),
+        connectDriveBtn: $('connectDriveBtn'),
+        syncNowBtn: $('syncNowBtn'),
+        disconnectDriveBtn: $('disconnectDriveBtn'),
+        driveDiagnosticBox: $('driveDiagnosticBox'),
+        toggleGuideBtn: $('toggleGuideBtn'),
+        guideChevron: $('guideChevron'),
+        guideContent: $('guideContent'),
+        gasCodeSnippet: $('gasCodeSnippet'),
+        copyGasCodeBtn: $('copyGasCodeBtn'),
+
+        // Icon Kit Modal
+        iconKitModal: $('iconKitModal'),
+        closeIconKitBtn: $('closeIconKitBtn'),
+        previewIosImg: $('previewIosImg'),
+        previewAndroidImg: $('previewAndroidImg'),
+        previewFaviconImg: $('previewFaviconImg'),
+        installTabs: $('installTabs'),
+        installGuideBox: $('installGuideBox')
+      };
+
+      // -----------------------------------------------------------------------
+      // 2. Utility & Formatting Helpers
+      // -----------------------------------------------------------------------
+      function getTodayLocal() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatDateDot(dateStr) {
+        if (!dateStr) return '';
+        return dateStr.replace(/-/g, '.');
+      }
+
+      function formatDateHeading(dateStr) {
+        if (!dateStr) return '날짜 미지정';
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return dateStr;
+        const [y, m, d] = parts;
+        const dt = new Date(y, m - 1, d);
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        return `${y}년 ${m}월 ${d}일 (${days[dt.getDay()]})`;
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0.0 MB';
+        const gb = bytes / (1024 * 1024 * 1024);
+        if (gb >= 1) return `${gb.toFixed(2)} GB`;
+        const mb = bytes / (1024 * 1024);
+        return `${mb.toFixed(1)} MB`;
+      }
+
+      function getColorMeta(bgHex) {
+        return POSTIT_COLORS.find(c => c.bg.toLowerCase() === String(bgHex || '').toLowerCase()) || POSTIT_COLORS[0];
+      }
+
+      function showToast(message) {
+        els.toastMessage.textContent = message;
+        els.toast.classList.remove('opacity-0');
+        els.toast.classList.add('opacity-100');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100');
+          els.toast.classList.add('opacity-0');
+        }, 2600);
+      }
+
+      async function copyTextToClipboard(text, btnEl) {
+        const markCopied = () => {
+          if (btnEl) {
+            const orig = btnEl.textContent;
+            btnEl.textContent = '복사됨';
+            setTimeout(() => { btnEl.textContent = orig; }, 1600);
+          }
+          showToast('Apps Script 코드가 클립보드에 복사되었습니다.');
+        };
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            markCopied();
+            return;
+          }
+        } catch (err) {
+          // Fall through to execCommand fallback
+        }
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          markCopied();
+        } catch (err) {
+          showToast('복사에 실패했습니다. 코드를 직접 선택해 복사해주세요.');
+        }
+      }
+
+      function estimateLocalStorageBytes() {
+        try {
+          const raw = localStorage.getItem(STORAGE_ITEMS_KEY) || '[]';
+          return new Blob([raw]).size;
+        } catch (err) {
+          return 0;
+        }
+      }
+
+      function getSortedFilteredItems() {
+        const sorted = [...state.items].sort((a, b) => {
+          const dateCmp = String(b.date || '').localeCompare(String(a.date || ''));
+          if (dateCmp !== 0) return dateCmp;
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+        if (state.selectedMonth === 'all') return sorted;
+        return sorted.filter(item => String(item.date || '').startsWith(state.selectedMonth));
+      }
+
+      function resolveImageSrc(item) {
+        if (item && item.fileId && state.imageCache[item.fileId]) {
+          return state.imageCache[item.fileId];
+        }
+        return item ? item.imageUrl : '';
+      }
+
+      function handleImageError(imgEl, item) {
+        if (!imgEl) return;
+        // Fallback 1: Google Drive proxy via Apps Script getImage (with memory cache)
+        if (item && item.fileId && state.gasUrl && !imgEl.dataset.triedGasFallback) {
+          imgEl.dataset.triedGasFallback = '1';
+          if (state.imageCache[item.fileId]) {
+            imgEl.src = state.imageCache[item.fileId];
+            return;
+          }
+          const sep = state.gasUrl.includes('?') ? '&' : '?';
+          const fallbackUrl = `${state.gasUrl}${sep}action=getImage&fileId=${encodeURIComponent(item.fileId)}`;
+          fetch(fallbackUrl, { redirect: 'follow', credentials: 'omit' })
+            .then(r => r.json())
+            .then(res => {
+              if (res && res.ok && res.dataUrl) {
+                state.imageCache[item.fileId] = res.dataUrl;
+                imgEl.src = res.dataUrl;
+              } else {
+                imgEl.src = 'https://placehold.co/800x800/F4F4F5/71717A?text=Post_Itmage';
+              }
+            })
+            .catch(() => {
+              imgEl.src = 'https://placehold.co/800x800/F4F4F5/71717A?text=Post_Itmage';
+            });
+          return;
+        }
+        // Fallback 2: Minimal placeholder
+        if (!imgEl.dataset.triedPlaceholder) {
+          imgEl.dataset.triedPlaceholder = '1';
+          imgEl.src = 'https://placehold.co/800x800/F4F4F5/71717A?text=Post_Itmage';
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. Local Storage, Sample Initialization & Google Drive Sync
+      // -----------------------------------------------------------------------
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      // Generate clean, minimalist icon-style sample artwork on canvas
+      function drawSampleIconArtwork(sceneKey) {
+        const size = 640;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        const stroke = '#18181B';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (sceneKey === 'beach') {
+          ctx.fillStyle = '#F7F5EE';
+          ctx.fillRect(0, 0, size, size);
+
+          ctx.fillStyle = '#F5E4B8';
+          ctx.beginPath();
+          ctx.arc(320, 250, 74, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#EDEAE0';
+          ctx.fillRect(0, 385, size, size - 385);
+
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 8;
+
+          ctx.beginPath();
+          ctx.arc(320, 250, 62, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const rays = [
+            [320, 148, 320, 166],
+            [246, 178, 258, 190],
+            [394, 178, 382, 190]
+          ];
+          rays.forEach(([x1, y1, x2, y2]) => {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          });
+
+          ctx.beginPath();
+          ctx.moveTo(140, 385);
+          ctx.lineTo(500, 385);
+          ctx.stroke();
+
+          [428, 468].forEach((wy, idx) => {
+            const offset = idx * 24;
+            ctx.beginPath();
+            ctx.moveTo(180 + offset, wy);
+            ctx.quadraticCurveTo(220 + offset, wy - 14, 260 + offset, wy);
+            ctx.quadraticCurveTo(300 + offset, wy + 14, 340 + offset, wy);
+            ctx.quadraticCurveTo(380 + offset, wy - 14, 420 + offset, wy);
+            ctx.stroke();
+          });
+        } else if (sceneKey === 'coffee') {
+          ctx.fillStyle = '#F6F2ED';
+          ctx.fillRect(0, 0, size, size);
+
+          ctx.fillStyle = '#F0DEC9';
+          ctx.beginPath();
+          ctx.arc(330, 340, 128, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 8;
+
+          [268, 314, 360].forEach((sx, idx) => {
+            const topY = idx === 1 ? 168 : 184;
+            ctx.beginPath();
+            ctx.moveTo(sx, 248);
+            ctx.quadraticCurveTo(sx - 12, (248 + topY) / 2, sx, topY);
+            ctx.stroke();
+          });
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.moveTo(212, 276);
+          ctx.lineTo(416, 276);
+          ctx.lineTo(416, 384);
+          ctx.quadraticCurveTo(416, 444, 356, 444);
+          ctx.lineTo(272, 444);
+          ctx.quadraticCurveTo(212, 444, 212, 384);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(416, 304);
+          ctx.lineTo(442, 304);
+          ctx.quadraticCurveTo(476, 304, 476, 344);
+          ctx.quadraticCurveTo(476, 384, 442, 384);
+          ctx.lineTo(416, 384);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(176, 470);
+          ctx.lineTo(452, 470);
+          ctx.stroke();
+        } else if (sceneKey === 'forest') {
+          ctx.fillStyle = '#F1F5F2';
+          ctx.fillRect(0, 0, size, size);
+
+          ctx.fillStyle = '#DCECE2';
+          ctx.beginPath();
+          ctx.moveTo(140, 440);
+          ctx.lineTo(282, 240);
+          ctx.lineTo(368, 358);
+          ctx.lineTo(426, 286);
+          ctx.lineTo(516, 440);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 8;
+
+          ctx.beginPath();
+          ctx.arc(432, 198, 22, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(140, 440);
+          ctx.lineTo(282, 240);
+          ctx.lineTo(424, 440);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(356, 344);
+          ctx.lineTo(426, 286);
+          ctx.lineTo(516, 440);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(118, 440);
+          ctx.lineTo(522, 440);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(188, 476);
+          ctx.lineTo(342, 476);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(378, 476);
+          ctx.lineTo(456, 476);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#F2F4F7';
+          ctx.fillRect(0, 0, size, size);
+
+          ctx.fillStyle = '#DFECF7';
+          ctx.beginPath();
+          ctx.moveTo(206, 174);
+          ctx.lineTo(434, 174);
+          ctx.lineTo(494, 488);
+          ctx.lineTo(266, 488);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 8;
+
+          ctx.fillStyle = '#FFFFFF';
+          drawRoundedRectPath(ctx, 206, 166, 228, 260, 20);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(320, 166);
+          ctx.lineTo(320, 426);
+          ctx.moveTo(206, 296);
+          ctx.lineTo(434, 296);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(176, 426);
+          ctx.lineTo(464, 426);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(222, 472);
+          ctx.lineTo(418, 472);
+          ctx.stroke();
+        }
+
+        return canvas.toDataURL('image/png');
+      }
+
+      const SAMPLE_SCENE_BY_ID = {
+        sample_1: 'beach',
+        sample_2: 'coffee',
+        sample_3: 'forest',
+        sample_4: 'window'
+      };
+
+      function createSampleItems() {
+        const today = getTodayLocal();
+        const now = new Date();
+        const prevDateObj = new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - 3));
+        const prevDate = `${prevDateObj.getFullYear()}-${String(prevDateObj.getMonth() + 1).padStart(2, '0')}-${String(prevDateObj.getDate()).padStart(2, '0')}`;
+        const lastMonthObj = new Date(now.getFullYear(), now.getMonth() - 1, 18);
+        const lastMonthDate = `${lastMonthObj.getFullYear()}-${String(lastMonthObj.getMonth() + 1).padStart(2, '0')}-${String(lastMonthObj.getDate()).padStart(2, '0')}`;
+
+        return [
+          {
+            id: 'sample_1',
+            imageUrl: drawSampleIconArtwork('beach'),
+            date: today,
+            memo: '오후 햇살이 잔잔하게 내려앉던 시간.\n사진을 클릭하면 이렇게 오른쪽 포스트잇에 그날의 기억을 바로 적어둘 수 있어요.',
+            color: POSTIT_COLORS[0].bg,
+            createdAt: Date.now() - 1000
+          },
+          {
+            id: 'sample_2',
+            imageUrl: drawSampleIconArtwork('coffee'),
+            date: today,
+            memo: '따뜻한 라떼 한 잔과 조용한 카페 창가 자리. 다음 주말에도 다시 오고 싶은 공간.',
+            color: POSTIT_COLORS[1].bg,
+            createdAt: Date.now() - 2000
+          },
+          {
+            id: 'sample_3',
+            imageUrl: drawSampleIconArtwork('forest'),
+            date: prevDate,
+            memo: '이른 아침 안개가 깔린 숲길. 공기가 차가웠지만 머리가 맑아지는 기분이었다.',
+            color: POSTIT_COLORS[2].bg,
+            createdAt: Date.now() - 3000
+          },
+          {
+            id: 'sample_4',
+            imageUrl: drawSampleIconArtwork('window'),
+            date: lastMonthDate,
+            memo: '정돈된 흰 벽과 햇빛이 만드는 그림자. 심플한 공간이 주는 편안함.',
+            color: POSTIT_COLORS[3].bg,
+            createdAt: Date.now() - 4000
+          }
+        ];
+      }
+
+      function saveLocalItems() {
+        try {
+          localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(state.items));
+          return true;
+        } catch (err) {
+          showToast('로컬 저장 공간(5MB)이 가득 찼습니다. Drive 연동을 사용해보세요.');
+          return false;
+        }
+      }
+
+      function loadLocalItems() {
+        const initialized = localStorage.getItem(STORAGE_INIT_KEY);
+        if (!initialized) {
+          state.items = createSampleItems();
+          saveLocalItems();
+          localStorage.setItem(STORAGE_INIT_KEY, '1');
+        } else {
+          try {
+            const parsed = JSON.parse(localStorage.getItem(STORAGE_ITEMS_KEY) || '[]');
+            state.items = Array.isArray(parsed) ? parsed : [];
+
+            // Upgrade previously cached Unsplash sample images to the minimalist icon artwork
+            let migrated = false;
+            state.items = state.items.map(item => {
+              const sceneKey = SAMPLE_SCENE_BY_ID[item.id];
+              if (sceneKey && typeof item.imageUrl === 'string' && item.imageUrl.startsWith('https://images.unsplash.com/')) {
+                migrated = true;
+                return { ...item, imageUrl: drawSampleIconArtwork(sceneKey) };
+              }
+              return item;
+            });
+            if (migrated) saveLocalItems();
+          } catch (err) {
+            state.items = [];
+          }
+        }
+      }
+
+      function initLocalData() {
+        els.gasCodeSnippet.textContent = GAS_TEMPLATE;
+        state.gasUrl = localStorage.getItem(STORAGE_GAS_URL_KEY) || '';
+        els.gasUrlInput.value = state.gasUrl;
+        loadLocalItems();
+      }
+
+      function updateStorageUI() {
+        const isDrive = Boolean(state.gasUrl);
+        const count = state.items.length;
+
+        els.driveHeaderDot.className = isDrive
+          ? 'w-1.5 h-1.5 rounded-full bg-emerald-500'
+          : 'w-1.5 h-1.5 rounded-full bg-zinc-300';
+        els.driveModalDot.className = isDrive
+          ? 'w-2 h-2 rounded-full bg-emerald-500'
+          : 'w-2 h-2 rounded-full bg-zinc-400';
+
+        els.syncNowBtn.classList.toggle('hidden', !isDrive);
+        els.disconnectDriveBtn.classList.toggle('hidden', !isDrive);
+
+        let usedBytes = 0;
+        let limitBytes = LOCAL_QUOTA_BYTES;
+        let appUsedBytes = 0;
+        let modeTitle = '로컬 브라우저 저장소';
+        let isUnlimited = false;
+
+        if (isDrive && state.driveStorage) {
+          usedBytes = state.driveStorage.usedBytes || 0;
+          const rawLimit = state.driveStorage.limitBytes;
+          if (typeof rawLimit === 'number' && rawLimit <= 0) {
+            isUnlimited = true;
+            limitBytes = 0;
+          } else {
+            limitBytes = rawLimit || (15 * 1024 * 1024 * 1024);
+          }
+          appUsedBytes = state.driveStorage.appUsedBytes || 0;
+          modeTitle = 'Google Drive 실시간 연동됨';
+        } else if (isDrive) {
+          modeTitle = 'Google Drive 연결 중...';
+          usedBytes = 0;
+          limitBytes = 15 * 1024 * 1024 * 1024;
+        } else {
+          usedBytes = estimateLocalStorageBytes();
+          appUsedBytes = usedBytes;
+          limitBytes = LOCAL_QUOTA_BYTES;
+        }
+
+        const pct = (!isUnlimited && limitBytes > 0)
+          ? Math.min(100, Math.round((usedBytes / limitBytes) * 100))
+          : 0;
+        const summaryText = isUnlimited
+          ? `${formatBytes(usedBytes)} / 무제한`
+          : `${formatBytes(usedBytes)} / ${formatBytes(limitBytes)}`;
+        const countText = `${count}장`;
+
+        els.headerStorageLabel.textContent = summaryText;
+        els.headerPhotoCount.textContent = countText;
+        els.headerStorageFill.style.width = `${pct}%`;
+
+        els.mobileStorageLabel.textContent = summaryText;
+        els.mobilePhotoCount.textContent = countText;
+        els.mobileStorageFill.style.width = `${pct}%`;
+
+        els.driveModalModeTitle.textContent = modeTitle;
+        els.driveModalPercent.textContent = isUnlimited ? '무제한' : `${pct}%`;
+        els.driveModalProgressFill.style.width = `${pct}%`;
+        els.driveTotalUsageText.textContent = summaryText;
+        els.driveAppUsageText.textContent = `${count}장 · ${formatBytes(appUsedBytes)}`;
+      }
+
+      function normalizeGasUrl(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) {
+          return { ok: false, error: 'Google Apps Script 웹 앱 URL을 입력해주세요.' };
+        }
+        if (!/^https:\/\//i.test(trimmed)) {
+          return { ok: false, error: 'URL은 반드시 https:// 로 시작해야 합니다.' };
+        }
+        if (/\/edit(\?|#|$)/i.test(trimmed) || /script\.google\.com\/home\/projects\//i.test(trimmed)) {
+          return { ok: false, error: '편집기 주소가 아닌, [배포 > 새 배포 > 웹 앱]을 완료한 뒤 생성된 /exec 주소를 입력해주세요.' };
+        }
+        if (/\/dev(\?|#|\/|$)/i.test(trimmed)) {
+          return { ok: false, error: '테스트용 /dev 주소는 외부 연결이 차단됩니다. 정식 배포된 /exec 주소를 입력해주세요.' };
+        }
+        // Normalize multi-account /macros/u/0/s/ URLs and strip trailing slashes/subpaths that break Apps Script CORS
+        let normalized = trimmed.replace(/\/macros\/u\/\d+\/s\//i, '/macros/s/');
+        const execMatch = normalized.match(/^(https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec)/i);
+        if (execMatch) {
+          normalized = execMatch[1];
+        } else {
+          normalized = normalized.replace(/\/+$/, '');
+          if (!normalized.includes('script.google.com/macros/s/')) {
+            return { ok: false, error: '올바른 Google Apps Script 웹 앱 URL(https://script.google.com/macros/s/.../exec) 형식이 아닙니다.' };
+          }
+        }
+        return { ok: true, url: normalized };
+      }
+
+      function showDriveDiagnostic(type, title = '', detail = '', testUrl = '') {
+        const box = els.driveDiagnosticBox;
+        if (type === 'hide') {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+
+        const isSuccess = type === 'success';
+        box.className = isSuccess
+          ? 'p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-950 text-[11.5px] leading-relaxed space-y-1.5'
+          : 'p-3.5 rounded-xl border border-red-200 bg-red-50/70 text-red-950 text-[11.5px] leading-relaxed space-y-1.5';
+
+        box.innerHTML = '';
+
+        const titleEl = document.createElement('p');
+        titleEl.className = 'font-semibold';
+        titleEl.textContent = title;
+        box.appendChild(titleEl);
+
+        if (detail) {
+          const detailEl = document.createElement('p');
+          detailEl.className = isSuccess ? 'text-emerald-800' : 'text-red-800';
+          detailEl.textContent = detail;
+          box.appendChild(detailEl);
+        }
+
+        if (!isSuccess && testUrl && /^https:\/\/script\.google\.com\//i.test(testUrl)) {
+          const linkWrap = document.createElement('div');
+          linkWrap.className = 'pt-1';
+          const link = document.createElement('a');
+          link.href = `${testUrl}?action=list`;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'inline-flex items-center gap-1 font-medium underline underline-offset-2 text-red-900 hover:opacity-75';
+          link.textContent = '새 탭에서 URL 응답 직접 확인하기 ↗';
+          linkWrap.appendChild(link);
+          box.appendChild(linkWrap);
+        }
+      }
+
+      async function fetchFromDrive({ silent = false, targetUrl = null, force = false } = {}) {
+        const endpoint = targetUrl || state.gasUrl;
+        if (!endpoint) return { ok: false, reason: 'URL이 설정되지 않았습니다.' };
+        if (state.isSyncing && !force) return { ok: false, reason: '동기화가 이미 진행 중입니다.' };
+        state.isSyncing = true;
+        try {
+          const separator = endpoint.includes('?') ? '&' : '?';
+          const url = `${endpoint}${separator}action=list&_t=${Date.now()}`;
+          const res = await fetch(url, { redirect: 'follow', credentials: 'omit' });
+          const rawText = await res.text();
+
+          let data = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch (parseErr) {
+            if (/accounts\.google\.com|<!doctype html|<html/i.test(rawText)) {
+              throw new Error('AUTH_HTML');
+            }
+            throw new Error(`INVALID_JSON (HTTP ${res.status})`);
+          }
+
+          if (!res.ok || !data || !data.ok) {
+            throw new Error(data?.error || `HTTP ${res.status}`);
+          }
+
+          // Commit endpoint before rendering so image error fallbacks immediately have the active URL
+          if (targetUrl) {
+            state.gasUrl = targetUrl;
+          }
+          state.items = Array.isArray(data.items) ? data.items : [];
+          state.driveStorage = data.storage || null;
+
+          ensureSelectedMonthValid();
+          renderMonthPills();
+          renderGallery();
+          updateStorageUI();
+
+          if (!silent) showToast('Google Drive와 동기화되었습니다.');
+          return { ok: true };
+        } catch (err) {
+          const msg = String(err && err.message ? err.message : err);
+          let reason = 'Google Drive 연결에 실패했습니다.';
+          let detail = msg;
+
+          if (msg === 'AUTH_HTML') {
+            reason = 'JSON 대신 Google 로그인/오류 페이지가 반환되었습니다.';
+            detail = 'Apps Script [배포 > 배포 관리 > 수정]에서 액세스 권한을 "모든 사용자"로 설정하고 "새 버전"으로 다시 배포해주세요.';
+          } else if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+            const isSandboxed = window.self !== window.top;
+            reason = isSandboxed
+              ? '미리보기(Preview) 창에서 외부 서버 연결이 차단되었거나 배포 권한이 맞지 않습니다.'
+              : '네트워크 또는 CORS 차단으로 Apps Script 서버에 연결하지 못했습니다.';
+            detail = isSandboxed
+              ? '1) 코드를 PC에 index.html로 저장해 크롬/사파리에서 직접 열어 연결하거나, 2) 아래 링크를 눌러 새 탭에서 {"ok":true...}가 출력되는지 먼저 확인해주세요.'
+              : 'Apps Script 액세스 권한이 "모든 사용자"인지 확인하고, 브라우저 추적 방지·광고 차단 확장 프로그램을 잠시 끈 뒤 다시 시도해주세요.';
+          } else if (/Authorization is required|권한/i.test(msg)) {
+            reason = 'Google Drive 접근 권한 승인이 필요합니다.';
+            detail = 'Apps Script 편집기에서 testConnection 함수를 선택해 [실행]을 누르고 Drive 접근 권한을 허용한 뒤 다시 시도해주세요.';
+          }
+
+          if (!silent) {
+            showToast(reason);
+            showDriveDiagnostic('error', reason, detail, endpoint);
+          }
+          return { ok: false, reason, detail };
+        } finally {
+          state.isSyncing = false;
+        }
+      }
+
+      async function postToDrive(payload) {
+        const res = await fetch(state.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
+          credentials: 'omit',
+          body: JSON.stringify(payload)
+        });
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error('Apps Script 응답이 올바른 JSON이 아닙니다. 배포 설정을 확인해주세요.');
+        }
+        if (!res.ok || !data || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        return data;
+      }
+
+      function startPolling() {
+        stopPolling();
+        if (!state.gasUrl) return;
+        state.pollTimer = setInterval(() => {
+          if (document.visibilityState === 'visible' && !state.pendingSave && !state.isUploading) {
+            fetchFromDrive({ silent: true });
+          }
+        }, 45000);
+      }
+
+      function stopPolling() {
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 3-B. Gallery & Month Filter Rendering
+      // -----------------------------------------------------------------------
+      function ensureSelectedMonthValid() {
+        if (state.selectedMonth === 'all') return;
+        const hasMatch = state.items.some(item => String(item.date || '').startsWith(state.selectedMonth));
+        if (!hasMatch) {
+          state.selectedMonth = 'all';
+        }
+      }
+
+      function renderMonthPills() {
+        ensureSelectedMonthValid();
+        const months = Array.from(
+          new Set(
+            state.items
+              .map(i => String(i.date || '').slice(0, 7))
+              .filter(m => /^\d{4}-\d{2}$/.test(m))
+          )
+        ).sort((a, b) => b.localeCompare(a));
+
+        els.monthPills.innerHTML = '';
+
+        const makePill = (value, label) => {
+          const active = state.selectedMonth === value;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = label;
+          btn.className = active
+            ? 'px-3 py-1 rounded-full text-xs font-medium bg-ink text-white shrink-0 transition-colors'
+            : 'px-3 py-1 rounded-full text-xs font-medium bg-surface text-muted hover:text-ink border border-hairline shrink-0 transition-colors';
+          btn.addEventListener('click', () => {
+            state.selectedMonth = value;
+            renderMonthPills();
+            renderGallery();
+          });
+          return btn;
+        };
+
+        els.monthPills.appendChild(makePill('all', '전체'));
+        months.forEach(m => {
+          const [y, mo] = m.split('-');
+          els.monthPills.appendChild(makePill(m, `${y}.${Number(mo)}월`));
+        });
+      }
+
+      function createPhotoTileElement(item) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'photo-tile group relative aspect-square rounded-xl overflow-hidden bg-surface border border-hairline focus:outline-none focus:ring-2 focus:ring-ink/20 text-left';
+        btn.addEventListener('click', () => openDetailModal(item.id));
+
+        const img = document.createElement('img');
+        img.src = resolveImageSrc(item);
+        img.alt = `${item.date || ''} 사진`;
+        img.loading = 'lazy';
+        img.className = 'w-full h-full object-cover';
+        img.addEventListener('error', () => handleImageError(img, item));
+        btn.appendChild(img);
+
+        // Subtle post-it color indicator dot when memo exists
+        if (item.memo && item.memo.trim().length > 0) {
+          const colorMeta = getColorMeta(item.color);
+          const dot = document.createElement('span');
+          dot.title = '포스트잇 기록 있음';
+          dot.className = 'absolute bottom-2.5 right-2.5 w-3 h-3 rounded-full border-2 border-white shadow-sm';
+          dot.style.backgroundColor = colorMeta.dot;
+          btn.appendChild(dot);
+        }
+
+        return btn;
+      }
+
+      function renderGallery() {
+        const items = getSortedFilteredItems();
+        els.galleryContainer.innerHTML = '';
+
+        if (items.length === 0) {
+          els.emptyState.classList.remove('hidden');
+          els.emptyState.classList.add('flex');
+          return;
+        }
+        els.emptyState.classList.add('hidden');
+        els.emptyState.classList.remove('flex');
+
+        if (state.viewMode === 'all') {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4';
+          items.forEach(item => grid.appendChild(createPhotoTileElement(item)));
+          els.galleryContainer.appendChild(grid);
+          return;
+        }
+
+        // Group by date
+        const grouped = new Map();
+        items.forEach(item => {
+          const key = item.date || '날짜 미지정';
+          if (!grouped.has(key)) grouped.set(key, []);
+          grouped.get(key).push(item);
+        });
+
+        grouped.forEach((groupItems, dateKey) => {
+          const section = document.createElement('section');
+          section.className = 'space-y-3.5';
+
+          const header = document.createElement('div');
+          header.className = 'flex items-baseline justify-between border-b border-hairline pb-2';
+          header.innerHTML = `
+            <h2 class="text-sm font-semibold text-ink tracking-tight">${formatDateHeading(dateKey)}</h2>
+            <span class="text-xs text-muted">${groupItems.length}장</span>
+          `;
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4';
+          groupItems.forEach(item => grid.appendChild(createPhotoTileElement(item)));
+
+          section.appendChild(header);
+          section.appendChild(grid);
+          els.galleryContainer.appendChild(section);
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 3-C. 1:1 Symmetric Detail Viewer Modal & Auto-Save Logic
+      // -----------------------------------------------------------------------
+      function renderDetailColorSwatches(activeBg) {
+        els.detailColorSwatches.innerHTML = '';
+        POSTIT_COLORS.forEach(c => {
+          const isSelected = c.bg.toLowerCase() === String(activeBg || POSTIT_COLORS[0].bg).toLowerCase();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = c.name;
+          btn.setAttribute('aria-label', c.name);
+          btn.className = `w-5 h-5 rounded-full border transition-transform ${isSelected ? 'scale-110 ring-2 ring-ink/40 border-black/20' : 'border-black/10 hover:scale-105'}`;
+          btn.style.backgroundColor = c.bg;
+          btn.addEventListener('click', () => {
+            const targetId = state.activeItemId;
+            if (!targetId) return;
+            els.postitContainer.style.backgroundColor = c.bg;
+            renderDetailColorSwatches(c.bg);
+            flushPendingSave();
+            persistItemChanges(targetId, { color: c.bg });
+          });
+          els.detailColorSwatches.appendChild(btn);
+        });
+      }
+
+      function updateDetailNavButtons() {
+        const list = getSortedFilteredItems();
+        const idx = list.findIndex(i => i.id === state.activeItemId);
+        els.prevPhotoBtn.classList.toggle('hidden', list.length <= 1 || idx <= 0);
+        els.nextPhotoBtn.classList.toggle('hidden', list.length <= 1 || idx === -1 || idx >= list.length - 1);
+      }
+
+      function populateDetailModal(item) {
+        state.activeItemId = item.id;
+        state.detailFitContain = false;
+        els.detailImage.dataset.triedGasFallback = '';
+        els.detailImage.dataset.triedPlaceholder = '';
+        els.detailImage.src = resolveImageSrc(item);
+        els.detailImage.onerror = () => handleImageError(els.detailImage, item);
+        els.detailImage.classList.add('object-cover');
+        els.detailImage.classList.remove('object-contain');
+        els.toggleFitLabel.textContent = '원본 비율';
+
+        els.detailDateInput.value = item.date || getTodayLocal();
+        els.detailDateDisplay.textContent = formatDateDot(item.date || getTodayLocal());
+        els.postitContainer.style.backgroundColor = item.color || POSTIT_COLORS[0].bg;
+        renderDetailColorSwatches(item.color || POSTIT_COLORS[0].bg);
+
+        els.detailMemoInput.value = item.memo || '';
+        els.detailCharCount.textContent = `${(item.memo || '').length}자`;
+        els.saveStatus.textContent = '자동 저장됨';
+
+        resetDeleteControls();
+        updateDetailNavButtons();
+      }
+
+      function openDetailModal(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        populateDetailModal(item);
+        els.detailModal.classList.remove('hidden');
+        els.detailModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeDetailModal() {
+        flushPendingSave();
+        state.activeItemId = null;
+        els.detailModal.classList.add('hidden');
+        els.detailModal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      function navigateDetail(delta) {
+        flushPendingSave();
+        const list = getSortedFilteredItems();
+        const idx = list.findIndex(i => i.id === state.activeItemId);
+        if (idx === -1) return;
+        const nextIdx = idx + delta;
+        if (nextIdx >= 0 && nextIdx < list.length) {
+          populateDetailModal(list[nextIdx]);
+        }
+      }
+
+      function scheduleAutoSave() {
+        const targetId = state.activeItemId;
+        if (!targetId) return;
+        const memo = els.detailMemoInput.value;
+        els.detailCharCount.textContent = `${memo.length}자`;
+        els.saveStatus.textContent = '저장 중...';
+
+        state.pendingSave = { id: targetId, memo };
+        clearTimeout(state.saveTimer);
+        state.saveTimer = setTimeout(() => {
+          flushPendingSave();
+        }, 700);
+      }
+
+      function flushPendingSave() {
+        if (!state.pendingSave) return;
+        const { id, memo } = state.pendingSave;
+        state.pendingSave = null;
+        clearTimeout(state.saveTimer);
+        state.saveTimer = null;
+        persistItemChanges(id, { memo });
+      }
+
+      async function persistItemChanges(targetId, updates) {
+        const idx = state.items.findIndex(i => i.id === targetId);
+        if (idx === -1) return;
+
+        state.items[idx] = { ...state.items[idx], ...updates };
+        ensureSelectedMonthValid();
+        renderMonthPills();
+        renderGallery();
+        if (state.activeItemId === targetId) updateDetailNavButtons();
+
+        if (state.gasUrl) {
+          if (state.activeItemId === targetId) els.saveStatus.textContent = 'Drive 동기화 중...';
+          try {
+            const res = await postToDrive({
+              action: 'update',
+              id: targetId,
+              ...updates
+            });
+            if (res.storage) state.driveStorage = res.storage;
+            updateStorageUI();
+            if (state.activeItemId === targetId) els.saveStatus.textContent = 'Drive 저장됨';
+          } catch (err) {
+            if (state.activeItemId === targetId) els.saveStatus.textContent = '동기화 실패';
+            showToast('Drive 저장에 실패했습니다. 네트워크를 확인해주세요.');
+          }
+        } else {
+          saveLocalItems();
+          updateStorageUI();
+          if (state.activeItemId === targetId) els.saveStatus.textContent = '자동 저장됨';
+        }
+      }
+
+      function resetDeleteControls() {
+        els.deleteInitBtn.classList.remove('hidden');
+        els.deleteConfirmGroup.classList.add('hidden');
+        els.deleteConfirmGroup.classList.remove('flex');
+      }
+
+      async function handleDeleteActiveItem() {
+        const targetId = state.activeItemId;
+        if (!targetId) return;
+
+        if (state.pendingSave && state.pendingSave.id === targetId) {
+          state.pendingSave = null;
+          clearTimeout(state.saveTimer);
+        }
+
+        const prevItems = [...state.items];
+        state.items = state.items.filter(i => i.id !== targetId);
+        closeDetailModal();
+        ensureSelectedMonthValid();
+        renderMonthPills();
+        renderGallery();
+
+        if (state.gasUrl) {
+          try {
+            const res = await postToDrive({ action: 'delete', id: targetId });
+            if (res.storage) state.driveStorage = res.storage;
+            updateStorageUI();
+            showToast('Google Drive에서 사진이 삭제되었습니다.');
+          } catch (err) {
+            state.items = prevItems;
+            renderMonthPills();
+            renderGallery();
+            updateStorageUI();
+            showToast('Drive 삭제 중 오류가 발생했습니다.');
+          }
+        } else {
+          saveLocalItems();
+          updateStorageUI();
+          showToast('사진이 삭제되었습니다.');
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 3-D. Photo Upload & Client-Side Compression
+      // -----------------------------------------------------------------------
+      function renderUploadColorSwatches() {
+        els.uploadColorSwatches.innerHTML = '';
+        POSTIT_COLORS.forEach(c => {
+          const isSelected = c.bg === state.uploadColor;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = c.name;
+          btn.setAttribute('aria-label', c.name);
+          btn.className = `w-6 h-6 rounded-full border transition-transform ${isSelected ? 'scale-110 ring-2 ring-ink/40 border-black/20' : 'border-black/10 hover:scale-105'}`;
+          btn.style.backgroundColor = c.bg;
+          btn.addEventListener('click', () => {
+            state.uploadColor = c.bg;
+            renderUploadColorSwatches();
+          });
+          els.uploadColorSwatches.appendChild(btn);
+        });
+      }
+
+      function compressImageFile(file, maxDim, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('파일 읽기 실패'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('이미지 디코딩 실패'));
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxDim || height > maxDim) {
+                if (width >= height) {
+                  height = Math.round((height * maxDim) / width);
+                  width = maxDim;
+                } else {
+                  width = Math.round((width * maxDim) / height);
+                  height = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve({
+                dataUrl,
+                sizeBytes: Math.round((dataUrl.length * 3) / 4),
+                name: file.name
+              });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function resetUploadForm() {
+        state.uploadFiles = [];
+        els.fileInput.value = '';
+        els.uploadPreviewGrid.innerHTML = '';
+        els.uploadPreviewArea.classList.add('hidden');
+        els.dropPlaceholder.classList.remove('hidden');
+        els.uploadQuotaWarning.classList.add('hidden');
+        els.submitUploadBtn.disabled = true;
+        els.submitUploadBtn.textContent = '올리기';
+      }
+
+      function openUploadModal() {
+        resetUploadForm();
+        els.uploadDate.value = getTodayLocal();
+        els.uploadMemo.value = '';
+        state.uploadColor = POSTIT_COLORS[0].bg;
+        renderUploadColorSwatches();
+        els.uploadCompressionHint.textContent = state.gasUrl
+          ? '여러 장 동시 선택 가능 · 1600px JPEG 자동 최적화 후 Drive 업로드'
+          : '여러 장 동시 선택 가능 · 로컬 저장용 JPEG 자동 최적화';
+        els.uploadModal.classList.remove('hidden');
+        els.uploadModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeUploadModal() {
+        if (state.isUploading) return;
+        els.uploadModal.classList.add('hidden');
+        els.uploadModal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      async function handleSelectedFiles(fileList) {
+        const imageFiles = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+        if (imageFiles.length === 0) {
+          showToast('이미지 파일만 업로드할 수 있습니다.');
+          return;
+        }
+
+        els.submitUploadBtn.disabled = true;
+        els.submitUploadBtn.textContent = '최적화 중...';
+
+        const maxDim = state.gasUrl ? 1600 : 1080;
+        const quality = state.gasUrl ? 0.82 : 0.72;
+        const processed = [];
+
+        for (const file of imageFiles) {
+          try {
+            const compressed = await compressImageFile(file, maxDim, quality);
+            processed.push(compressed);
+          } catch (err) {
+            // Skip unreadable image file
+          }
+        }
+
+        state.uploadFiles = processed;
+        if (processed.length === 0) {
+          resetUploadForm();
+          showToast('선택한 이미지를 처리할 수 없습니다.');
+          return;
+        }
+
+        els.uploadPreviewGrid.innerHTML = '';
+        processed.forEach(item => {
+          const wrap = document.createElement('div');
+          wrap.className = 'aspect-square rounded-lg overflow-hidden bg-white border border-hairline';
+          const img = document.createElement('img');
+          img.src = item.dataUrl;
+          img.alt = item.name;
+          img.className = 'w-full h-full object-cover';
+          wrap.appendChild(img);
+          els.uploadPreviewGrid.appendChild(wrap);
+        });
+
+        const totalNewBytes = processed.reduce((acc, f) => acc + f.sizeBytes, 0);
+        els.uploadCompressionSummary.textContent = `${processed.length}장 선택됨 · 약 ${formatBytes(totalNewBytes)}`;
+        els.dropPlaceholder.classList.add('hidden');
+        els.uploadPreviewArea.classList.remove('hidden');
+
+        const willExceedLocal = !state.gasUrl && (estimateLocalStorageBytes() + totalNewBytes * 1.35 > LOCAL_QUOTA_BYTES);
+        els.uploadQuotaWarning.classList.toggle('hidden', !willExceedLocal);
+
+        els.submitUploadBtn.disabled = false;
+        els.submitUploadBtn.textContent = processed.length > 1 ? `${processed.length}장 올리기` : '올리기';
+      }
+
+      async function handleUploadSubmit(e) {
+        e.preventDefault();
+        if (state.uploadFiles.length === 0 || state.isUploading) return;
+
+        const date = els.uploadDate.value || getTodayLocal();
+        const memo = els.uploadMemo.value.trim();
+        const color = state.uploadColor;
+
+        state.isUploading = true;
+        els.submitUploadBtn.disabled = true;
+        els.submitUploadBtn.textContent = state.gasUrl ? 'Drive 업로드 중...' : '저장 중...';
+
+        try {
+          if (state.gasUrl) {
+            let latestStorage = state.driveStorage;
+            for (let i = 0; i < state.uploadFiles.length; i++) {
+              const f = state.uploadFiles[i];
+              els.submitUploadBtn.textContent = `Drive 업로드 (${i + 1}/${state.uploadFiles.length})`;
+              const res = await postToDrive({
+                action: 'upload',
+                imageData: f.dataUrl,
+                date,
+                memo,
+                color
+              });
+              if (res.item) state.items.unshift(res.item);
+              if (res.storage) latestStorage = res.storage;
+            }
+            state.driveStorage = latestStorage;
+            showToast(`${state.uploadFiles.length}장의 사진이 Google Drive에 저장되었습니다.`);
+          } else {
+            const newItems = state.uploadFiles.map((f, idx) => ({
+              id: `local_${Date.now()}_${idx}`,
+              imageUrl: f.dataUrl,
+              date,
+              memo,
+              color,
+              createdAt: Date.now() + idx
+            }));
+            const backup = [...state.items];
+            state.items = [...newItems, ...state.items];
+            if (!saveLocalItems()) {
+              state.items = backup;
+              state.isUploading = false;
+              els.submitUploadBtn.disabled = false;
+              els.submitUploadBtn.textContent = '올리기';
+              return;
+            }
+            showToast(`${newItems.length}장의 사진이 추가되었습니다.`);
+          }
+
+          // Ensure newly uploaded photo is immediately visible if another month filter was active
+          if (state.selectedMonth !== 'all' && !date.startsWith(state.selectedMonth)) {
+            state.selectedMonth = 'all';
+          }
+
+          state.isUploading = false;
+          closeUploadModal();
+          renderMonthPills();
+          renderGallery();
+          updateStorageUI();
+        } catch (err) {
+          state.isUploading = false;
+          showToast('업로드 중 오류가 발생했습니다. 연결 상태를 확인해주세요.');
+          els.submitUploadBtn.disabled = false;
+          els.submitUploadBtn.textContent = state.uploadFiles.length > 1 ? `${state.uploadFiles.length}장 올리기` : '올리기';
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 3-E. Drive Modal Helpers
+      // -----------------------------------------------------------------------
+      function openDriveModal() {
+        els.gasUrlInput.value = state.gasUrl;
+        showDriveDiagnostic('hide');
+        updateStorageUI();
+        els.driveModal.classList.remove('hidden');
+        els.driveModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeDriveModal() {
+        els.driveModal.classList.add('hidden');
+        els.driveModal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. Flat Gray Background + Black Line App Icon Generator (#E5E7EB / #111111)
+      // -----------------------------------------------------------------------
+      function drawSolidAppIcon(size, rounded = true) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const s = size / 512;
+
+        // Flat gray background (#E5E7EB) with optional 22% rounded corners
+        ctx.fillStyle = '#E5E7EB';
+        if (rounded) {
+          const rad = size * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(rad, 0);
+          ctx.lineTo(size - rad, 0);
+          ctx.quadraticCurveTo(size, 0, size, rad);
+          ctx.lineTo(size, size - rad);
+          ctx.quadraticCurveTo(size, size, size - rad, size);
+          ctx.lineTo(rad, size);
+          ctx.quadraticCurveTo(0, size, 0, size - rad);
+          ctx.lineTo(0, rad);
+          ctx.quadraticCurveTo(0, 0, rad, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Edge-to-edge fill for iOS apple-touch-icon so native squircle clips cleanly
+          ctx.fillRect(0, 0, size, size);
+        }
+
+        // Crisp solid black geometric outline (#111111): photo frame + folded post-it corner
+        const x = 116 * s;
+        const y = 116 * s;
+        const w = 280 * s;
+        const h = 280 * s;
+        const r = 24 * s;
+        const fold = 78 * s;
+
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 22 * s;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - fold);
+        ctx.lineTo(x + w - fold, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Folded corner line
+        ctx.beginPath();
+        ctx.moveTo(x + w - fold, y + h);
+        ctx.lineTo(x + w - fold, y + h - fold);
+        ctx.lineTo(x + w, y + h - fold);
+        ctx.stroke();
+
+        return canvas;
+      }
+
+      let currentManifestBlobUrl = null;
+      function injectDynamicPwaAssets() {
+        const icon180 = drawSolidAppIcon(180, false).toDataURL('image/png');
+        const icon192 = drawSolidAppIcon(192, true).toDataURL('image/png');
+        const icon512 = drawSolidAppIcon(512, true).toDataURL('image/png');
+
+        els.dynamicFavicon.href = icon192;
+        els.dynamicAppleIcon.href = icon180;
+
+        els.previewIosImg.src = icon180;
+        els.previewAndroidImg.src = icon192;
+        els.previewFaviconImg.src = icon192;
+
+        const manifestObj = {
+          name: 'Post_Itmage',
+          short_name: 'Post_Itmage',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#FFFFFF',
+          theme_color: '#E5E7EB',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png' },
+            { src: icon512, sizes: '512x512', type: 'image/png' }
+          ]
+        };
+
+        if (currentManifestBlobUrl) URL.revokeObjectURL(currentManifestBlobUrl);
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        currentManifestBlobUrl = URL.createObjectURL(blob);
+        els.dynamicManifest.href = currentManifestBlobUrl;
+      }
+
+      function openIconKitModal() {
+        els.iconKitModal.classList.remove('hidden');
+        els.iconKitModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeIconKitModal() {
+        els.iconKitModal.classList.add('hidden');
+        els.iconKitModal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      function setInstallTab(tabKey) {
+        els.installTabs.querySelectorAll('button').forEach(btn => {
+          const active = btn.dataset.tab === tabKey;
+          btn.className = active
+            ? 'px-2.5 py-1 rounded-md bg-white text-ink shadow-sm'
+            : 'px-2.5 py-1 rounded-md text-muted hover:text-ink';
+        });
+        els.installGuideBox.innerHTML = INSTALL_GUIDES[tabKey] || INSTALL_GUIDES.ios;
+      }
+
+      // -----------------------------------------------------------------------
+      // Event Listeners
+      // -----------------------------------------------------------------------
+      function bindEvents() {
+        els.brandBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        els.headerStorageBtn.addEventListener('click', openDriveModal);
+        els.headerStorageBtnMobile.addEventListener('click', openDriveModal);
+
+        // View Toggle
+        els.viewByDateBtn.addEventListener('click', () => {
+          state.viewMode = 'date';
+          els.viewByDateBtn.className = 'px-3 py-1.5 rounded-md transition-all bg-white text-ink shadow-sm';
+          els.viewAllBtn.className = 'px-3 py-1.5 rounded-md transition-all text-muted hover:text-ink';
+          renderGallery();
+        });
+        els.viewAllBtn.addEventListener('click', () => {
+          state.viewMode = 'all';
+          els.viewAllBtn.className = 'px-3 py-1.5 rounded-md transition-all bg-white text-ink shadow-sm';
+          els.viewByDateBtn.className = 'px-3 py-1.5 rounded-md transition-all text-muted hover:text-ink';
+          renderGallery();
+        });
+
+        // Detail Modal
+        els.closeDetailBtn.addEventListener('click', closeDetailModal);
+        els.detailModal.addEventListener('click', (e) => {
+          if (e.target === els.detailModal) closeDetailModal();
+        });
+        els.prevPhotoBtn.addEventListener('click', () => navigateDetail(-1));
+        els.nextPhotoBtn.addEventListener('click', () => navigateDetail(1));
+
+        els.toggleFitBtn.addEventListener('click', () => {
+          state.detailFitContain = !state.detailFitContain;
+          els.detailImage.classList.toggle('object-cover', !state.detailFitContain);
+          els.detailImage.classList.toggle('object-contain', state.detailFitContain);
+          els.toggleFitLabel.textContent = state.detailFitContain ? '채우기' : '원본 비율';
+        });
+
+        els.detailMemoInput.addEventListener('input', scheduleAutoSave);
+        els.detailMemoInput.addEventListener('blur', flushPendingSave);
+        els.detailDateInput.addEventListener('change', () => {
+          const targetId = state.activeItemId;
+          const newDate = els.detailDateInput.value;
+          if (!targetId || !newDate) return;
+          els.detailDateDisplay.textContent = formatDateDot(newDate);
+          flushPendingSave();
+          persistItemChanges(targetId, { date: newDate });
+        });
+
+        // Two-Step Inline Delete
+        els.deleteInitBtn.addEventListener('click', () => {
+          els.deleteInitBtn.classList.add('hidden');
+          els.deleteConfirmGroup.classList.remove('hidden');
+          els.deleteConfirmGroup.classList.add('flex');
+        });
+        els.deleteCancelBtn.addEventListener('click', resetDeleteControls);
+        els.deleteConfirmBtn.addEventListener('click', handleDeleteActiveItem);
+
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+          if (!els.detailModal.classList.contains('hidden')) {
+            if (e.key === 'Escape') {
+              closeDetailModal();
+            } else {
+              const tag = document.activeElement ? document.activeElement.tagName : '';
+              if (tag !== 'TEXTAREA' && tag !== 'INPUT') {
+                if (e.key === 'ArrowLeft') navigateDetail(-1);
+                if (e.key === 'ArrowRight') navigateDetail(1);
+              }
+            }
+          } else if (!els.uploadModal.classList.contains('hidden') && e.key === 'Escape') {
+            closeUploadModal();
+          } else if (!els.driveModal.classList.contains('hidden') && e.key === 'Escape') {
+            closeDriveModal();
+          } else if (!els.iconKitModal.classList.contains('hidden') && e.key === 'Escape') {
+            closeIconKitModal();
+          }
+        });
+
+        // Upload Modal
+        els.openUploadBtn.addEventListener('click', openUploadModal);
+        els.emptyUploadBtn.addEventListener('click', openUploadModal);
+        els.closeUploadBtn.addEventListener('click', closeUploadModal);
+        els.cancelUploadBtn.addEventListener('click', closeUploadModal);
+        els.uploadModal.addEventListener('click', (e) => {
+          if (e.target === els.uploadModal) closeUploadModal();
+        });
+
+        els.dropZone.addEventListener('click', (e) => {
+          if (e.target === els.clearFilesBtn || state.isUploading) return;
+          els.fileInput.click();
+        });
+        els.fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length > 0) handleSelectedFiles(e.target.files);
+        });
+        els.clearFilesBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!state.isUploading) resetUploadForm();
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+          els.dropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            els.dropZone.classList.add('border-ink', 'bg-zinc-100');
+          });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+          els.dropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            els.dropZone.classList.remove('border-ink', 'bg-zinc-100');
+          });
+        });
+        els.dropZone.addEventListener('drop', (e) => {
+          if (!state.isUploading && e.dataTransfer && e.dataTransfer.files.length > 0) {
+            handleSelectedFiles(e.dataTransfer.files);
+          }
+        });
+        els.uploadForm.addEventListener('submit', handleUploadSubmit);
+
+        // Drive Modal
+        els.openDriveBtn.addEventListener('click', openDriveModal);
+        els.closeDriveBtn.addEventListener('click', closeDriveModal);
+        els.driveModal.addEventListener('click', (e) => {
+          if (e.target === els.driveModal) closeDriveModal();
+        });
+
+        els.connectDriveBtn.addEventListener('click', async () => {
+          showDriveDiagnostic('hide');
+          const parsed = normalizeGasUrl(els.gasUrlInput.value);
+          if (!parsed.ok) {
+            showToast(parsed.error);
+            showDriveDiagnostic('error', '웹 앱 URL 형식을 확인해주세요.', parsed.error);
+            return;
+          }
+
+          const url = parsed.url;
+          els.gasUrlInput.value = url;
+          els.connectDriveBtn.disabled = true;
+          els.connectDriveBtn.textContent = '연결 확인 중...';
+
+          const prevUrl = state.gasUrl;
+          const result = await fetchFromDrive({ targetUrl: url, force: true });
+
+          els.connectDriveBtn.disabled = false;
+          els.connectDriveBtn.textContent = '연결 테스트 및 적용';
+
+          if (result && result.ok) {
+            state.gasUrl = url;
+            localStorage.setItem(STORAGE_GAS_URL_KEY, url);
+            updateStorageUI();
+            startPolling();
+            showDriveDiagnostic('success', 'Google Drive에 정상 연결되었습니다.', '구글 드라이브의 Post_Itmage 폴더와 실시간 동기화가 활성화되었습니다.');
+          } else {
+            state.gasUrl = prevUrl;
+            updateStorageUI();
+          }
+        });
+
+        els.syncNowBtn.addEventListener('click', () => fetchFromDrive({ force: true }));
+        els.disconnectDriveBtn.addEventListener('click', () => {
+          flushPendingSave();
+          state.gasUrl = '';
+          state.driveStorage = null;
+          state.imageCache = {};
+          localStorage.removeItem(STORAGE_GAS_URL_KEY);
+          els.gasUrlInput.value = '';
+          showDriveDiagnostic('hide');
+          stopPolling();
+
+          // Cleanly restore local storage gallery items
+          loadLocalItems();
+          state.selectedMonth = 'all';
+          renderMonthPills();
+          renderGallery();
+          updateStorageUI();
+          showToast('Google Drive 연결이 해제되고 로컬 사진첩으로 전환되었습니다.');
+        });
+
+        els.toggleGuideBtn.addEventListener('click', () => {
+          const hidden = els.guideContent.classList.toggle('hidden');
+          els.guideChevron.style.transform = hidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+
+        els.copyGasCodeBtn.addEventListener('click', () => {
+          copyTextToClipboard(GAS_TEMPLATE, els.copyGasCodeBtn);
+        });
+
+        // Icon Kit Modal
+        els.openIconKitBtn.addEventListener('click', openIconKitModal);
+        els.closeIconKitBtn.addEventListener('click', closeIconKitModal);
+        els.iconKitModal.addEventListener('click', (e) => {
+          if (e.target === els.iconKitModal) closeIconKitModal();
+        });
+        els.installTabs.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-tab]');
+          if (btn) setInstallTab(btn.dataset.tab);
+        });
+
+        // Real-time focus sync (guarded against overwriting unsaved edits)
+        window.addEventListener('focus', () => {
+          if (state.gasUrl && !state.pendingSave && !state.isUploading) {
+            fetchFromDrive({ silent: true });
+          }
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && state.gasUrl && !state.pendingSave && !state.isUploading) {
+            fetchFromDrive({ silent: true });
+          }
+        });
+        window.addEventListener('pagehide', flushPendingSave);
+      }
+
+      // -----------------------------------------------------------------------
+      // Initialization
+      // -----------------------------------------------------------------------
+      function init() {
+        initLocalData();
+        injectDynamicPwaAssets();
+        setInstallTab('ios');
+        bindEvents();
+        renderMonthPills();
+        renderGallery();
+        updateStorageUI();
+
+        if (state.gasUrl) {
+          fetchFromDrive({ silent: true }).then((res) => {
+            if (res && res.ok) startPolling();
+          });
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
